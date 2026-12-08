@@ -219,13 +219,13 @@ function entender(txt){
   if(!ti)ti='Compromisso';
   return {data,hora,titulo:cap(ti),repete};
 }
-const ehTrabalho=t=>/presencial|trabalho|gabinete|expediente|escritório/i.test(t);
+const ehPresencial=t=>/presencial/i.test(t);
 
 /* ---------- regras ---------- */
 function proxDose(){if(!S.doses.length)return null;return add([...S.doses].sort().pop(),7)}
 function eventosDia(d){
   const wd=P(d).getDay();
-  const l=S.eventos.filter(e=>e.repete?(d>=e.data&&P(e.data).getDay()===wd&&!(e.exc||[]).includes(d)):e.data===d).map(e=>({...e,k:ehTrabalho(e.titulo)?'trab':'comp'}));
+  const l=S.eventos.filter(e=>e.repete?(d>=e.data&&P(e.data).getDay()===wd&&!(e.exc||[]).includes(d)):e.data===d).map(e=>({...e,k:ehPresencial(e.titulo)?'trab':'comp'}));
   const pd=proxDose();if(pd&&d>=pd&&diff(pd,d)%7===0&&diff(pd,d)<=63)l.push({id:'mj',titulo:'Dose do %REM%',k:'mj',virtual:1});
   return l.sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
 }
@@ -273,7 +273,7 @@ function telaInicio(){
   const ini=semIni(t);let ev='';
   for(let i=0;i<7;i++){const d=add(ini,i);const l=eventosDia(d);
     if(!l.length&&d===t)ev+=`<div class="ev hj"><div class="dd">${DS[i]}<b>${pad(P(d).getDate())}</b></div><div class="et mut" style="font-size:15px">Nada marcado hoje</div></div>`;
-    l.forEach((e,j)=>{ev+=`<div class="ev ${d===t?'hj':''} ${d<t?'pass':''}"><div class="dd">${j?'':DS[i]+'<b>'+pad(P(d).getDate())+'</b>'}</div><div class="et">${esc(e.titulo)}${e.hora||e.repete?`<small>${[e.hora,e.repete?'toda '+DL[P(e.data).getDay()].toLowerCase():''].filter(Boolean).join(' · ')}</small>`:''}</div>${e.k==='mj'?'<span class="tag t-mj">%REM%</span>':e.k==='trab'?'<span class="tag t-tr">Trabalho</span>':''}</div>`})}
+    l.forEach((e,j)=>{ev+=`<div class="ev ${d===t?'hj':''} ${d<t?'pass':''}"><div class="dd">${j?'':DS[i]+'<b>'+pad(P(d).getDate())+'</b>'}</div><div class="et">${esc(e.titulo)}${e.hora||e.repete?`<small>${[e.hora,e.repete?'toda '+DL[P(e.data).getDay()].toLowerCase():''].filter(Boolean).join(' · ')}</small>`:''}</div>${e.k==='mj'?'<span class="tag t-mj">%REM%</span>':e.k==='trab'?'<span class="tag t-tr">Presencial</span>':''}</div>`})}
   const pd=proxDose();let mj;
   if(!pd)mj=`<div class="big">—</div><div class="mut">nenhuma dose anotada</div>`;
   else{const f=diff(t,pd);mj=f===0?`<div class="big">Hoje</div><div class="mut">dia da dose</div>`:f<0?`<div class="big" style="color:var(--cer)">Atrasada</div><div class="mut">era ${fdia(pd)}</div>`:`<div class="big">${f===1?'Amanhã':DL[P(pd).getDay()]}</div><div class="mut">${fdia(pd)} · última ${dm([...S.doses].sort().pop())}</div>`}
@@ -310,7 +310,7 @@ function telaPlanner(){
   `<div class="wrap"><form class="say" id="fsay"><input id="say" enterkeyhint="done" autocomplete="off" placeholder="Fale ou escreva um compromisso…"><button type="submit" aria-label="Entender">➜</button></form>
   <div class="hint">Toque no 🎤 do teclado e diga, por exemplo: “quinta às 19h aula de pilates”.</div>${prev}
   <div class="pgrid">${g}</div>
-  <div class="leg"><span><u style="background:#8E1B2E"></u>Trabalho</span><span><u style="background:#5F7F8E"></u>%REM%</span><span><u style="background:#C98B8F"></u>Compromissos</span></div></div>`;
+  <div class="leg"><span><u style="background:#8E1B2E"></u>Presencial</span><span><u style="background:#5F7F8E"></u>%REM%</span><span><u style="background:#C98B8F"></u>Compromissos</span></div></div>`;
 }
 function sheetDia(d){
   const l=eventosDia(d);
