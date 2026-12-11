@@ -157,7 +157,7 @@ svg text{font-family:-apple-system,"Segoe UI",sans-serif}
 'use strict';
 /* ---------- dados ---------- */
 const K='meudia.v1';
-const BASE={nome:'',remedio:'',eventos:[],pesos:[],doses:[],treinos:[],extras:[],livros:[],metas:{},menst:[],calorias:[],casita:'',cats:[],quemOps:[],gastos:[],lojas:{},fila:[]};
+const BASE={nome:'',remedio:'',eventos:[],pesos:[],doses:[],treinos:[],extras:[],livros:[],metas:{},menst:[],calorias:[],casita:'',cats:[],cats26:[],quemOps:[],gastos:[],lojas:{},fila:[]};
 function load(){try{const d=JSON.parse(localStorage.getItem(K)||'{}');return Object.assign(JSON.parse(JSON.stringify(BASE)),d)}catch(e){return JSON.parse(JSON.stringify(BASE))}}
 let S=load();
 function save(){localStorage.setItem(K,JSON.stringify(S))}
@@ -428,11 +428,12 @@ async function sincronizar(){
   try{
     if(S.fila.length){const resto=[];for(const g of S.fila){try{const j=await casita({acao:'lancar',...g});marcaLancado(g,j)}catch(e){resto.push(g)}}S.fila=resto;save()}
     if(!S.cats.length){const c=await casita({acao:'categorias'});S.cats=c.cats;S.quemOps=c.quem;save()}
+    if(hoje()<'2027-01-01'&&!(S.cats26||[]).length){try{const c=await casita({acao:'categorias',ano:2026});if(c.ano===2026){S.cats26=c.cats;save()}}catch(e){}}
     const j=await casita({acao:'pendentes'});U.pend=j.itens.map(x=>({...x,data:/^\d{4}-\d{2}-\d{2}/.test(x.quando||'')?x.quando.slice(0,10):hoje()}));U.pendErro='';
   }catch(e){U.pendErro=e.message==='chave'?'A chave da planilha não confere. Confira o endereço nos Ajustes.':'Sem conexão com a planilha agora.'}
   sincronizando=false;if(U.tab==='gastos'||U.tab==='inicio')render();
 }
-function marcaLancado(g,j){const r=S.gastos.find(x=>x.lid===g.lid);if(r){r.status=j&&j.celula?'na planilha':'só registro (outro ano)';r.celula=j&&j.celula||''}}
+function marcaLancado(g,j){const r=S.gastos.find(x=>x.lid===g.lid);if(r){r.status=j&&j.aba==='App'?'aba App (dez/26)':j&&j.celula?'na planilha':'só registro (outro ano)';r.celula=j&&j.celula||''}}
 function telaGastos(){
   const topoG=topo('cand','Planilha da casa','Gastos');
   if(!S.casita)return topoG+`<div class="wrap"><div class="card"><div class="ch">Ligar à planilha</div><p style="font-size:14.5px;line-height:1.45;margin-bottom:12px">Cole aqui o endereço da planilha (aquele que começa com <b>https://script.google.com</b>). Ele fica guardado só neste iPhone.</p><div class="fld"><input class="inp" id="cs_url" placeholder="https://script.google.com/…" autocomplete="off" autocapitalize="off"></div><button class="btn full" data-act="casitaSalvar">Ligar</button></div></div>`;
@@ -445,18 +446,20 @@ function telaGastos(){
   ${U.pend===null?'<div class="empty">Buscando…</div>':pend.length?pend.map((x,i)=>`<div class="gi" data-act="classificar" data-i="${i}"><div><b>${brl(x.valor)}</b><div class="mut">${esc(x.loja||'Sem nome')} · ${x.quando?fdia(x.quando.slice(0,10))+' '+x.quando.slice(11,16):''}</div></div><span class="btn" style="padding:7px 12px;font-size:14px">Classificar</span></div>`).join(''):'<div class="empty">Nenhum pagamento da Wallet esperando. 🍒</div>'}</div>
   <button class="btn full" data-act="novoGasto" style="margin-bottom:12px">+ Novo gasto</button>
   <div class="card"><div class="ch">Últimos lançados</div>${ult.length?ult.map(g=>`<div class="gi"><div><b>${brl(g.valor)}</b> <span style="font-size:14.5px">${esc(g.descricao)}</span><div class="mut">${dm(g.data)} · ${esc(g.catNome)} · ${esc(g.quem)}</div></div><span class="mut" style="text-align:right;font-size:11.5px">${esc(g.status)}</span></div>`).join(''):'<div class="empty">Nada lançado pelo app ainda.</div>'}</div>
-  <p class="mut" style="text-align:center;margin:8px">O app só acrescenta gastos na aba Controle. Ele não lê saldos nem outras abas.</p></div>`;
+  <p class="mut" style="text-align:center;margin:8px">O app só acrescenta gastos na planilha (em dezembro de 2026, na aba App). Ele não lê saldos nem outras abas.</p></div>`;
 }
+const catsDe=dt=>String(dt||'').startsWith('2026')&&(S.cats26||[]).length?S.cats26:S.cats;
+function opcoesCat(lista,catSel){let opts='<option value="">Escolha a categoria…</option>',g='';lista.forEach((c,i)=>{if(c.cat!==g){if(g)opts+='</optgroup>';opts+=`<optgroup label="${esc(curta(c.cat))}">`;g=c.cat}opts+=`<option value="${i}" ${catSel===c.cat+'||'+c.sub?'selected':''}>${esc(c.sub||curta(c.cat))}</option>`});return opts+'</optgroup>'}
+window.trocaCats=dt=>{const el=document.getElementById('g_c');if(el)el.innerHTML=opcoesCat(catsDe(dt),'')};
 function formGasto(x){
   const sug=x&&x.loja?S.lojas[chaveLoja(x.loja)]:null;
   const nome=sug?sug.nome:(x&&x.loja?cap(x.loja.toLowerCase()):'');
   const catSel=sug?sug.cat:'';const quem=sug?sug.quem:(S.ultQuem||S.quemOps.find(q=>S.nome&&q.toLowerCase().startsWith(S.nome.toLowerCase())&&/cart/i.test(q))||S.quemOps[0]||'');
   if(!S.cats.length)return `<h3>Novo gasto</h3><div class="inst">Ainda não consegui buscar as categorias da planilha. Verifique a internet e toque em “atualizar”.</div>`;
-  let opts='<option value="">Escolha a categoria…</option>',g='';
-  S.cats.forEach((c,i)=>{if(c.cat!==g){if(g)opts+='</optgroup>';opts+=`<optgroup label="${esc(curta(c.cat))}">`;g=c.cat}opts+=`<option value="${i}" ${catSel===c.cat+'||'+c.sub?'selected':''}>${esc(c.sub||curta(c.cat))}</option>`});opts+='</optgroup>';
+  const dt0=x&&x.data?x.data:hoje();const opts=opcoesCat(catsDe(dt0),catSel);
   return `<h3>${x&&x.id?'Classificar pagamento':'Novo gasto'}</h3>
   ${x&&x.loja?`<p class="mut" style="margin:-6px 0 10px">Na Wallet: ${esc(x.loja)}${x.cartao?' · '+esc(x.cartao):''}</p>`:''}
-  <div class="fg"><div><div class="fl">Valor</div><input class="inp" id="g_v" inputmode="decimal" value="${x&&x.valor?String(x.valor).replace('.',','):''}" style="font-weight:700"></div><div><div class="fl">Data</div><input class="inp" type="date" id="g_d" value="${x&&x.data?x.data:hoje()}"></div></div>
+  <div class="fg"><div><div class="fl">Valor</div><input class="inp" id="g_v" inputmode="decimal" value="${x&&x.valor?String(x.valor).replace('.',','):''}" style="font-weight:700"></div><div><div class="fl">Data</div><input class="inp" type="date" id="g_d" value="${dt0}" onchange="trocaCats(this.value)"></div></div>
   <div class="fld"><div class="fl">Nome</div><input class="inp" id="g_n" value="${esc(nome)}" placeholder="Ex.: Padaria do bairro"></div>
   <div class="fld"><div class="fl">Categoria</div><select class="inp sel" id="g_c">${opts}</select></div>
   <div class="fld"><div class="fl">Quem pagou</div><select class="inp sel" id="g_q">${S.quemOps.map(q=>`<option ${q===quem?'selected':''}>${esc(q)}</option>`).join('')}</select></div>
@@ -554,12 +557,12 @@ const A={
   maisGasto:()=>{fechar();irPara('gastos');if(S.casita)abrir(formGasto(null))},
   novoGasto:()=>abrir(formGasto(null)),
   classificar:d=>abrir(formGasto(U.pend[+d.i])),
-  atualizarPend:()=>{U.pend=null;S.cats=[];render();sincronizar()},
+  atualizarPend:()=>{U.pend=null;S.cats=[];S.cats26=[];render();sincronizar()},
   casitaSalvar:async()=>{const u=val('cs_url')||val('aj_c');if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)||!/chave=/.test(u)){aviso('Esse endereço não parece o da planilha');return}
-    const antes=S.casita;S.casita=u;S.cats=[];try{const c=await casita({acao:'categorias'});S.cats=c.cats;S.quemOps=c.quem;save();fechar();aviso('Planilha ligada ✓ '+c.cats.length+' categorias');U.pend=null;render();sincronizar()}catch(e){S.casita=antes;aviso(e.message==='chave'?'A chave não confere':'Não consegui falar com a planilha')}},
+    const antes=S.casita;S.casita=u;S.cats=[];S.cats26=[];try{const c=await casita({acao:'categorias'});S.cats=c.cats;S.quemOps=c.quem;save();fechar();aviso('Planilha ligada ✓ '+c.cats.length+' categorias');U.pend=null;render();sincronizar()}catch(e){S.casita=antes;aviso(e.message==='chave'?'A chave não confere':'Não consegui falar com a planilha')}},
   lancarGasto:async d=>{const v=num(val('g_v')),ci=val('g_c'),dt=val('g_d')||hoje(),nome=val('g_n'),quem=val('g_q');
     if(!(v>0)){aviso('Digite o valor');return}if(ci===''){aviso('Escolha a categoria');return}if(!nome){aviso('Dê um nome ao gasto');return}
-    const c=S.cats[+ci];const g={lid:uid(),id:d.id||'',data:dt,valor:Math.round(v*100)/100,descricao:nome,cat:c.cat,sub:c.sub,quem,loja:d.loja||'',cartao:d.cartao||''};
+    const c=catsDe(dt)[+ci];const g={lid:uid(),id:d.id||'',data:dt,valor:Math.round(v*100)/100,descricao:nome,cat:c.cat,sub:c.sub,quem,loja:d.loja||'',cartao:d.cartao||''};
     if(d.loja)S.lojas[chaveLoja(d.loja)]={nome,cat:c.cat+'||'+c.sub,quem};S.ultQuem=quem;
     S.gastos.push({lid:g.lid,data:dt,valor:g.valor,descricao:nome,catNome:nomeCat(c),quem,status:'enviando…'});if(S.gastos.length>200)S.gastos=S.gastos.slice(-200);
     if(d.id&&U.pend)U.pend=U.pend.filter(x=>x.id!==d.id);
