@@ -112,6 +112,12 @@ em.trab{background:#F6E3E5;color:var(--cer)}em.mj{background:#E3ECEF;color:#5F7F
 .li{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;padding:8px 0;border-top:1px solid var(--lin);gap:8px}
 .li:first-of-type{border-top:0}
 .x{color:#B9A58C;font-size:18px;padding:0 4px}
+.mnav{display:flex;justify-content:space-between;align-items:center;margin:-4px -4px 6px}
+.mnav>button{width:52px;height:48px;font-size:20px;color:var(--cer);border-radius:14px;touch-action:manipulation}
+.mnav>button:active{background:#F3E1E4}
+.mnav>div{height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.mnav b{font-size:17px;color:var(--cer)}
+.mnav .hj{font-size:12px;font-weight:700;color:var(--mut);padding:2px 10px}
 .ccal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:13px;font-weight:600}
 .ccal .h{font-size:11px;color:var(--mut);font-weight:800;padding-bottom:2px}
 .cc{height:32px;line-height:28px;border-radius:16px;border:2px solid transparent;color:#55514A}
@@ -382,7 +388,7 @@ function telaCiclo(){
   let g=HDR.map(h=>`<div class="h">${h}</div>`).join('');
   gradeMes(m).forEach(d=>{const f=faseDia(d,C);const fora=d.slice(0,7)!==m.slice(0,7);g+=`<div class="cc ${fora?'o':''} ${f?f.f:''} ${d===t?'t':''}">${P(d).getDate()}</div>`});
   return `<div class="wrap">${topoC}
-  <div class="card"><div class="ch"><span>${nomeMes(m)} ${P(m).getFullYear()}</span><span class="row" style="gap:16px;color:var(--cer)"><button data-act="mes" data-k="cic" data-n="-1">‹</button><button data-act="mes" data-k="cic" data-n="0" style="font-size:12px">hoje</button><button data-act="mes" data-k="cic" data-n="1">›</button></span></div>
+  <div class="card" id="cicCal"><div class="mnav"><button data-act="mes" data-k="cic" data-n="-1" aria-label="Mês anterior">◀&#xFE0E;</button><div><b>${nomeMes(m)} ${P(m).getFullYear()}</b>${m.slice(0,7)!==t.slice(0,7)?'<button class="hj" data-act="mes" data-k="cic" data-n="0">voltar para hoje</button>':''}</div><button data-act="mes" data-k="cic" data-n="1" aria-label="Próximo mês">▶&#xFE0E;</button></div>
   <div class="ccal">${g}</div>
   <div class="leg"><span><u style="background:#A3213D"></u>menstruação</span><span><u style="background:#6E9E78"></u>fértil</span><span><u style="background:#D9B44A"></u>pode ser</span><span><u style="background:#7E9AA6"></u>não fértil</span></div></div>
   ${C?`<div class="two"><div class="card"><div class="ch">Ciclo médio</div><div class="big">${C.media} dias</div><div class="mut">${C.nciclos?'últimos '+Math.min(C.nciclos,6)+' ciclos':'padrão até ter histórico'}</div></div><div class="card"><div class="ch">Duração</div><div class="big">${C.dur} dias</div><div class="mut">média</div></div></div>
@@ -597,6 +603,9 @@ function importarDados(obj){
 }
 document.getElementById('fimport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const c=importarDados(JSON.parse(r.result));fechar();render();const nomes={pesos:'pesagens',treinos:'treinos',doses:'doses',menst:'ciclos',livros:'livros',eventos:'compromissos',calorias:'dias de calorias'};aviso('Importado: '+Object.keys(nomes).filter(k=>c[k]).map(k=>c[k]+' '+nomes[k]).join(', ')||'nada novo')}catch(err){aviso('Não consegui ler esse arquivo')}};r.readAsText(f);e.target.value=''};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el.dataset)}});
+let tq=null;
+document.addEventListener('touchstart',e=>{tq=e.target.closest('#cicCal')&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!tq)return;const c=e.changedTouches[0],dx=c.clientX-tq[0],dy=c.clientY-tq[1];tq=null;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))A.mes({k:'cic',n:dx>0?'-1':'1'})},{passive:true});
 window.addEventListener('pageshow',()=>{render();sincronizar()});
 window.addEventListener('online',sincronizar);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sincronizar()}});
