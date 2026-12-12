@@ -163,7 +163,7 @@ svg text{font-family:-apple-system,"Segoe UI",sans-serif}
 'use strict';
 /* ---------- dados ---------- */
 const K='meudia.v1';
-const BASE={nome:'',remedio:'',eventos:[],pesos:[],doses:[],treinos:[],extras:[],livros:[],metas:{},menst:[],calorias:[],casita:'',cats:[],cats26:[],quemOps:[],gastos:[],lojas:{},fila:[]};
+const BASE={nome:'',remedio:'',eventos:[],pesos:[],doses:[],treinos:[],extras:[],livros:[],metas:{},menst:[],calorias:[],casita:'',cats:[],cats26:[],quemOps:[],gastos:[],lojas:{},nomes:[],fila:[]};
 function load(){try{const d=JSON.parse(localStorage.getItem(K)||'{}');return Object.assign(JSON.parse(JSON.stringify(BASE)),d)}catch(e){return JSON.parse(JSON.stringify(BASE))}}
 let S=load();
 function save(){localStorage.setItem(K,JSON.stringify(S))}
@@ -458,19 +458,90 @@ function telaGastos(){
 }
 const catsDe=dt=>String(dt||'').startsWith('2026')&&(S.cats26||[]).length?S.cats26:S.cats;
 function opcoesCat(lista,catSel){let opts='<option value="">Escolha a categoria…</option>',g='';lista.forEach((c,i)=>{if(c.cat!==g){if(g)opts+='</optgroup>';opts+=`<optgroup label="${esc(curta(c.cat))}">`;g=c.cat}opts+=`<option value="${i}" ${catSel===c.cat+'||'+c.sub?'selected':''}>${esc(c.sub||curta(c.cat))}</option>`});return opts+'</optgroup>'}
-window.trocaCats=dt=>{const el=document.getElementById('g_c');if(el)el.innerHTML=opcoesCat(catsDe(dt),'')};
+/* sugestão de categoria pelo nome: o que você já usou vale mais que as regras gerais */
+const limpa=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\b(?!99\b)\d+\b/g,' ').replace(/\s+/g,' ').trim();
+const raiz=w=>w.length>3?w.replace(/s$/,''):w;
+const palavras=s=>limpa(s).split(' ').filter(Boolean).map(raiz);
+const chaveCat=c=>c.cat+'||'+c.sub;
+/* cada conceito aponta para a primeira categoria da planilha que combinar */
+const CONCEITOS={
+  racao:[/^gat.* racao/],areia:[/^gat.* areia/],vet:[/^gat.* veterin/],brinq:[/^gat.* brinq/],gatos:[/^gat.* outros/,/^gat/],
+  gasolina:[/^transporte gasolina/],uber:[/^transporte uber/],estac:[/^transporte estac/],carro:[/^transporte outros/],oficina:[/^transporte manut/],
+  farmacia:[/farmacia/,/^autocuidado/],consulta:[/consulta/,/^autocuidado/],beleza:[/beleza/,/^autocuidado/],
+  comida:[/^alimentacao/],mercado:[/^mercado/,/^manutencao da casa/],viagem:[/^viagens/],
+  ia:[/^assinaturas ia$/],assin:[/^assinaturas assinatura$/],imposto:[/imposto/],unico:[/^gastos unicos/,/compras a vista/],
+  parcela:[/compras parceladas/],compras:[/compras a vista/,/^compras/]};
+const R_GATO=/\b(gat[oa]s?|gatinh[oa]s?|felin[oa]s?|pet|pets|petz|petshop|petlove|cobasi)\b/;
+const REGRAS=[
+  [/\b(passage(m|ns)|hotel|hoteis|hospedagem|pousada|airbnb|booking|decolar|voo|aerea|bagage(m|ns)|milhas|latam|seguro viagem|viagem)\b/,'viagem'],
+  [/\b(gasolina|posto|shell|ipiranga|combustivel|etanol|alcool posto|recarga carro)\b/,'gasolina'],
+  [/\b(uber|99|99pop|taxi|indrive)\b(?! eats)/,'uber'],[/\b(estacionamento|estapar|zona azul|valet)\b/,'estac'],
+  [/\b(pedagio|lavagem|lava jato|sem parar|multa)\b/,'carro'],[/\b(pneus?|mecanic[oa]|borracheiro|troca de oleo|revisao)\b/,'oficina'],[/\b(iptu|ipva|licenciamento)\b/,'imposto'],
+  [/\b(farmacia|drogaria|drogasil|droga raia|pague menos|remedios?|manipulad[oa]s?|whey|creatina|omega|vitaminas?|suplementos?|antibiotico)\b/,'farmacia'],
+  [/\b(consultas?|exames?|medic[oa]|dentista|psicolog[oa]|terapia|dermato\w*|gineco\w*|nutri\w*|oftalmo\w*|laboratorio|hospital)\b/,'consulta'],
+  [/\b(cabelo|cabeleireir[oa]|unhas?|manicure|pedicure|sobrancelhas?|massage(m|ns)|depilacao|salao|barbeir[oa]|barbearia|limpeza de pele|botox)\b/,'beleza'],
+  [/\b(mercado livre|mercado pago)\b/,'compras'],
+  [/\b(chat ?gpt|claude|openai)\b/,'ia'],[/\b(netflix|disney|hbo|prime video|youtube|globoplay|deezer)\b/,'assin'],
+  [/\b(percarbonato|sabao|detergente|amaciante|desinfetante|agua sanitaria|papel higienico|esponja|super ?mercado|mercad(o|inho)|assai|atacad\w+|carrefour|big ?box|oba|hortifruti|sacolao|feira|verduras?|frutas?|carnes?|acougue|ovos|queijos?|temperos?|panelas?|pilhas?|lampadas?)\b/,'mercado'],
+  [/\b(restaurante|i ?food|rappi|uber eats|pizz\w+|sushi|temaki\w*|poke|\w*burg\w+|hot ?dog|lanch\w+|cafes?|cafeteria|coffee|starbucks|sorvet\w+|gelato|acai|almoco|janta\w*|rodizio|churrasc\w+|bar|chopp?|cerveja|vinho|bolos?|doces?|docinhos?|chocolates?|salgad\w+|pastel|coxinha|padaria|mc ?donalds?|mc|bk|subway|outback|madero|cacau show|kopenhagen|delivery)\b/,'comida'],
+  [/\b(mudanca|sofa|geladeira|fogao|maquina de lavar|colchao|guarda roupa)\b/,'unico'],
+  [/\b(shope?e|shopp?e|shein|amazon|magalu|aliexpress|temu|tik ?tok|enjoei|zara|renner|riachuelo|hering|decathlon|sephora|leroy|farm|roupas?|vestidos?|blusas?|calcas?|camisas?|camisetas?|sapatos?|sandalias?|tenis|bolsas?|perfumes?|cosmeticos?|maquiagem|presentes?|livros?|livraria|cinema|ingressos?|papelaria|daiso)\b/,'compras']];
+const VAGAS=new Set('de do da dos das no na nos nas em com para pra e o a um uma por ao loja compra compras pix cartao shopee shein amazon americana mercado livre outro vista parcelada mensal'.split(' '));
+const nomesQuem=()=>[...new Set(S.quemOps.map(q=>raiz(limpa(q).split(' ')[0])))];
+function acharConceito(k,lista,quem){
+  for(const re of CONCEITOS[k]||[]){const l=lista.filter(c=>re.test(limpa(c.cat)+(c.sub?' '+limpa(c.sub):'')));if(l.length)return porQuem(l,quem)}return null;
+}
+/* quando a planilha separa por pessoa, vale quem pagou */
+function porQuem(l,quem){if(l.length<2)return l[0];const q=raiz(limpa(quem).split(' ')[0]);return (q&&l.find(c=>palavras(c.sub).includes(q)))||l[0]}
+function naLista(cs,lista,txt,quem){
+  for(const k of cs){const c=lista.find(x=>chaveCat(x)===k);if(c)return c}
+  const [cat,sub]=cs[0].split('||');const n=limpa(cat);
+  if(sub){const l=lista.filter(x=>limpa(x.sub)===limpa(sub)&&limpa(x.cat).slice(0,5)===n.slice(0,5));if(l.length)return l[0]}
+  if(/^(alimentacao)/.test(n))return acharConceito('comida',lista,quem);
+  if(/^(mercado|manutencao da casa)/.test(n))return acharConceito('mercado',lista,quem);
+  const fam=lista.filter(x=>limpa(x.cat).slice(0,8)===n.slice(0,8));return fam.length===1?fam[0]:null;
+}
+const temFrase=(t,f)=>(' '+t.join(' ')+' ').includes(' '+f.join(' ')+' ');
+function sugerirCat(nome,lista,quem){
+  const t=palavras(nome),txt=limpa(nome);if(!t.length||txt.length<2)return null;
+  const cs=x=>naLista(x.cs,lista,txt,quem);const meus=S.nomes||[];
+  const par=c=>c&&/\b(parcel\w*|\d+ ?x|\d+ ?\/ ?\d+)\b/i.test(String(nome))&&/compras a vista/.test(limpa(c.sub))?acharConceito('parcela',lista,quem)||c:c;
+  const igual=meus.find(x=>x.n===txt);if(igual){const c=cs(igual);if(c)return par(c)}
+  if(R_GATO.test(txt)){const k=/\b(racao|churus?|sache|petisco)/.test(txt)?'racao':/\bareia/.test(txt)?'areia':/\b(veterin|vet\b|vacina|antipulga|vermifugo|castracao|consulta|remedio|exame)/.test(txt)?'vet':/\b(brinquedo|arranhador|varetinha)/.test(txt)?'brinq':'gatos';const c=acharConceito(k,lista,quem);if(c)return c}
+  if(/\b(racao|arranhador(es)?)\b/.test(txt)){const c=acharConceito(/racao/.test(txt)?'racao':'brinq',lista,quem);if(c)return c}
+  if(/\b(areia)\b/.test(txt)){const c=acharConceito('areia',lista,quem);if(c)return c}
+  if(/\b(antipulgas?|pulgas?|vermifugo|veterinari[oa]|castracao)\b/.test(txt)){const c=acharConceito('vet',lista,quem);if(c)return c}
+  /* nome já usado que aparece dentro do que foi escrito (o mais comprido ganha) */
+  let m=null;const util=f=>f.some(w=>w.length>2&&!VAGAS.has(w));
+  for(const x of meus){const f=palavras(x.n);if(f.length&&util(f)&&(f.length>1||f[0].length>3)&&f.length<=t.length&&temFrase(t,f)&&(!m||f.join(' ').length>m.k))m={k:f.join(' ').length,x,u:f.length}}
+  const regra=REGRAS.find(r=>r[0].test(txt));
+  if(m&&(m.u>1||!regra||regra[1]==='compras')){const c=cs(m.x);if(c)return par(c)}
+  /* palavras que são o próprio nome da subcategoria: luz, aluguel, spotify… */
+  const pess=nomesQuem();const l=lista.filter(c=>c.sub&&!/^compras/.test(limpa(c.cat))&&String(c.sub).split(/[\/+(),]| e /).some(p=>{const w=palavras(p).filter(x=>!pess.includes(x)&&!VAGAS.has(x));return w.length&&w.every(x=>t.includes(x))}));
+  if(l.length&&!(regra&&regra[1]==='viagem'))return porQuem(l,quem);
+  if(regra){const c=acharConceito(regra[1],lista,quem);if(c)return par(c)}
+  /* por fim, uma palavra que você quase sempre usou na mesma categoria */
+  let best=null;for(const w of t){if(w.length<4||VAGAS.has(w)||pess.includes(w))continue;const v={};let n=0;for(const x of meus)if(palavras(x.n).includes(w)){const c=cs(x);if(c){const k=chaveCat(c);v[k]=(v[k]||0)+1;n++}}
+    const e=Object.entries(v).sort((a,b)=>b[1]-a[1])[0];if(e&&e[1]>1&&e[1]/n>=.75&&(!best||e[1]>best.n))best={n:e[1],k:e[0]}}
+  return best?par(lista.find(c=>chaveCat(c)===best.k)):null;
+}
+function aprenderNome(nome,c){const n=limpa(nome);if(!n)return;const k=chaveCat(c),v=(S.nomes||[]).find(x=>x.n===n);S.nomes=(S.nomes||[]).filter(x=>x.n!==n);S.nomes.push({n,cs:[k,...(v?v.cs.filter(x=>x!==k):[])].slice(0,3)})}
+window.sugCat=()=>{const el=document.getElementById('g_c');if(!el||el.dataset.mao)return;const lista=catsDe(val('g_d')),c=sugerirCat(val('g_n'),lista,val('g_q'));el.value=c?String(lista.indexOf(c)):'';dicaCat(c)};
+function dicaCat(c){const d=document.getElementById('g_s');if(d)d.textContent=c?'✨ Sugerida: '+nomeCat(c)+'. Toque para mudar.':''}
+window.catMao=el=>{if(el.value==='')delete el.dataset.mao;else{el.dataset.mao='1';el.dataset.k=chaveCat(catsDe(val('g_d'))[+el.value])}dicaCat(null)};
+window.trocaCats=dt=>{const el=document.getElementById('g_c');if(!el)return;const antes=el.dataset.k||'';const lista=catsDe(dt);let sel='';if(el.dataset.mao&&antes){const c=naLista([antes],lista,'',val('g_q'));if(c)sel=chaveCat(c);else delete el.dataset.mao}el.innerHTML=opcoesCat(lista,sel);sugCat()};
 function formGasto(x){
   const sug=x&&x.loja?S.lojas[chaveLoja(x.loja)]:null;
   const nome=sug?sug.nome:(x&&x.loja?cap(x.loja.toLowerCase()):'');
   const catSel=sug?sug.cat:'';const quem=sug?sug.quem:(S.ultQuem||S.quemOps.find(q=>S.nome&&q.toLowerCase().startsWith(S.nome.toLowerCase())&&/cart/i.test(q))||S.quemOps[0]||'');
   if(!S.cats.length)return `<h3>Novo gasto</h3><div class="inst">Ainda não consegui buscar as categorias da planilha. Verifique a internet e toque em “atualizar”.</div>`;
-  const dt0=x&&x.data?x.data:hoje();const opts=opcoesCat(catsDe(dt0),catSel);
+  const dt0=x&&x.data?x.data:hoje(),lst=catsDe(dt0);const ja=catSel?naLista([catSel],lst,'',quem):null,c0=ja||sugerirCat(nome,lst,quem);const opts=opcoesCat(lst,c0?chaveCat(c0):'');const dica=c0?'✨ Sugerida: '+esc(nomeCat(c0))+'. Toque para mudar.':'';
   return `<h3>${x&&x.id?'Classificar pagamento':'Novo gasto'}</h3>
   ${x&&x.loja?`<p class="mut" style="margin:-6px 0 10px">Na Wallet: ${esc(x.loja)}${x.cartao?' · '+esc(x.cartao):''}</p>`:''}
   <div class="fg"><div><div class="fl">Valor</div><input class="inp" id="g_v" inputmode="decimal" value="${x&&x.valor?String(x.valor).replace('.',','):''}" style="font-weight:700"></div><div><div class="fl">Data</div><input class="inp" type="date" id="g_d" value="${dt0}" onchange="trocaCats(this.value)"></div></div>
-  <div class="fld"><div class="fl">Nome</div><input class="inp" id="g_n" value="${esc(nome)}" placeholder="Ex.: Padaria do bairro"></div>
-  <div class="fld"><div class="fl">Categoria</div><select class="inp sel" id="g_c">${opts}</select></div>
-  <div class="fld"><div class="fl">Quem pagou</div><select class="inp sel" id="g_q">${S.quemOps.map(q=>`<option ${q===quem?'selected':''}>${esc(q)}</option>`).join('')}</select></div>
+  <div class="fld"><div class="fl">Nome</div><input class="inp" id="g_n" value="${esc(nome)}" placeholder="Ex.: Padaria do bairro" oninput="sugCat()" autocomplete="off"></div>
+  <div class="fld"><div class="fl">Categoria</div><select class="inp sel" id="g_c" onchange="catMao(this)">${opts}</select><div class="mut" id="g_s" style="margin-top:5px;color:var(--cer);font-weight:700">${dica}</div></div>
+  <div class="fld"><div class="fl">Quem pagou</div><select class="inp sel" id="g_q" onchange="sugCat()">${S.quemOps.map(q=>`<option ${q===quem?'selected':''}>${esc(q)}</option>`).join('')}</select></div>
   <button class="btn full" data-act="lancarGasto" data-id="${x&&x.id||''}" data-loja="${esc(x&&x.loja||'')}" data-cartao="${esc(x&&x.cartao||'')}">Lançar na planilha</button>
   ${x&&x.id?`<button class="btn full gh" style="margin-top:8px" data-act="descartarPend" data-id="${x.id}">Descartar (não é gasto da casa)</button>`:''}`;
 }
@@ -570,7 +641,7 @@ const A={
     const antes=S.casita;S.casita=u;S.cats=[];S.cats26=[];try{const c=await casita({acao:'categorias'});S.cats=c.cats;S.quemOps=c.quem;save();fechar();aviso('Planilha ligada ✓ '+c.cats.length+' categorias');U.pend=null;render();sincronizar()}catch(e){S.casita=antes;aviso(e.message==='chave'?'A chave não confere':'Não consegui falar com a planilha')}},
   lancarGasto:async d=>{const v=num(val('g_v')),ci=val('g_c'),dt=val('g_d')||hoje(),nome=val('g_n'),quem=val('g_q');
     if(!(v>0)){aviso('Digite o valor');return}if(ci===''){aviso('Escolha a categoria');return}if(!nome){aviso('Dê um nome ao gasto');return}
-    const c=catsDe(dt)[+ci];const g={lid:uid(),id:d.id||'',data:dt,valor:Math.round(v*100)/100,descricao:nome,cat:c.cat,sub:c.sub,quem,loja:d.loja||'',cartao:d.cartao||''};
+    const c=catsDe(dt)[+ci];aprenderNome(nome,c);const g={lid:uid(),id:d.id||'',data:dt,valor:Math.round(v*100)/100,descricao:nome,cat:c.cat,sub:c.sub,quem,loja:d.loja||'',cartao:d.cartao||''};
     if(d.loja)S.lojas[chaveLoja(d.loja)]={nome,cat:c.cat+'||'+c.sub,quem};S.ultQuem=quem;
     S.gastos.push({lid:g.lid,data:dt,valor:g.valor,descricao:nome,catNome:nomeCat(c),quem,status:'enviando…'});if(S.gastos.length>200)S.gastos=S.gastos.slice(-200);
     if(d.id&&U.pend)U.pend=U.pend.filter(x=>x.id!==d.id);
@@ -596,14 +667,14 @@ const A={
 };
 function importarDados(obj){
   const d=obj&&obj.dados?obj.dados:obj;if(!d||typeof d!=='object')throw new Error('arquivo inválido');
-  const chave={eventos:e=>e.data+'|'+(e.hora||'')+'|'+e.titulo,pesos:p=>p.data,doses:x=>x,treinos:t=>t.data+'|'+t.tipo,extras:x=>x,livros:b=>b.titulo.toLowerCase(),menst:p=>p.inicio,calorias:c=>c.data};
+  const chave={eventos:e=>e.data+'|'+(e.hora||'')+'|'+e.titulo,pesos:p=>p.data,doses:x=>x,treinos:t=>t.data+'|'+t.tipo,extras:x=>x,livros:b=>b.titulo.toLowerCase(),menst:p=>p.inicio,calorias:c=>c.data,nomes:x=>x.n};
   const cont={};
   for(const k in chave){if(!Array.isArray(d[k]))continue;const m=new Map(S[k].map(x=>[chave[k](x),x]));let n=0;
-    d[k].forEach(x=>{const c=chave[k](x);if(!m.has(c))n++;if(x&&typeof x==='object'&&!x.id&&['eventos','treinos','livros'].includes(k))x.id=uid();m.set(c,x)});S[k]=[...m.values()];cont[k]=n}
+    d[k].forEach(x=>{const c=chave[k](x);if(!m.has(c))n++;else if(k==='nomes')return;if(x&&typeof x==='object'&&!x.id&&['eventos','treinos','livros'].includes(k))x.id=uid();m.set(c,x)});S[k]=[...m.values()];cont[k]=n}
   if(d.metas)Object.assign(S.metas,d.metas);if(d.nome&&!S.nome)S.nome=d.nome;
   save();return cont;
 }
-document.getElementById('fimport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const c=importarDados(JSON.parse(r.result));fechar();render();const nomes={pesos:'pesagens',treinos:'treinos',doses:'doses',menst:'ciclos',livros:'livros',eventos:'compromissos',calorias:'dias de calorias'};aviso('Importado: '+Object.keys(nomes).filter(k=>c[k]).map(k=>c[k]+' '+nomes[k]).join(', ')||'nada novo')}catch(err){aviso('Não consegui ler esse arquivo')}};r.readAsText(f);e.target.value=''};
+document.getElementById('fimport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const c=importarDados(JSON.parse(r.result));fechar();render();const nomes={pesos:'pesagens',treinos:'treinos',doses:'doses',menst:'ciclos',livros:'livros',eventos:'compromissos',calorias:'dias de calorias',nomes:'nomes de gastos'};aviso('Importado: '+Object.keys(nomes).filter(k=>c[k]).map(k=>c[k]+' '+nomes[k]).join(', ')||'nada novo')}catch(err){aviso('Não consegui ler esse arquivo')}};r.readAsText(f);e.target.value=''};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el.dataset)}});
 let tq=null;
 document.addEventListener('touchstart',e=>{const c=e.target.closest('#cicCal,#planCal,#treCal');tq=c&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY,c.id.slice(0,-3)]:null},{passive:true});
