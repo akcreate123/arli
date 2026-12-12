@@ -312,10 +312,11 @@ function telaPlanner(){
    <div class="fg"><div><div class="fl">Dia</div><input class="inp" type="date" id="r_d" value="${r.data||hoje()}"></div><div><div class="fl">Hora (opcional)</div><input class="inp" type="time" id="r_h" value="${r.hora||''}"></div></div>
    <label class="chk"><input type="checkbox" id="r_r" ${r.repete?'checked':''}> Repetir toda semana</label>
    <div class="row"><button class="btn" data-act="salvarEv">Salvar</button><button class="btn gh" data-act="cancelaEv">Cancelar</button></div></div>`:'';
-  return topo('cher','Planner',nomeMes(m)+(P(m).getFullYear()!==new Date().getFullYear()?' '+P(m).getFullYear():''),`<div class="pillbtn"><button data-act="mes" data-k="plan" data-n="-1"><b>‹</b></button><button data-act="mes" data-k="plan" data-n="0">Hoje</button><button data-act="mes" data-k="plan" data-n="1"><b>›</b></button></div>`)+
+  return topo('cher','Meus compromissos','Planner')+
   `<div class="wrap"><form class="say" id="fsay"><input id="say" enterkeyhint="done" autocomplete="off" placeholder="Fale ou escreva um compromisso…"><button type="submit" aria-label="Entender">➜</button></form>
   <div class="hint">Toque no 🎤 do teclado e diga, por exemplo: “quinta às 19h aula de pilates”.</div>${prev}
-  <div class="pgrid">${g}</div>
+  <div id="planCal"><div class="mnav"><button data-act="mes" data-k="plan" data-n="-1" aria-label="Mês anterior">◀&#xFE0E;</button><div><b>${nomeMes(m)} ${P(m).getFullYear()}</b>${m.slice(0,7)!==t.slice(0,7)?'<button class="hj" data-act="mes" data-k="plan" data-n="0">voltar para hoje</button>':''}</div><button data-act="mes" data-k="plan" data-n="1" aria-label="Próximo mês">▶&#xFE0E;</button></div>
+  <div class="pgrid">${g}</div></div>
   <div class="leg"><span><u style="background:#8E1B2E"></u>Presencial</span><span><u style="background:#5F7F8E"></u>%REM%</span><span><u style="background:#C98B8F"></u>Compromissos</span></div></div>`;
 }
 function sheetDia(d){
@@ -604,8 +605,8 @@ function importarDados(obj){
 document.getElementById('fimport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const c=importarDados(JSON.parse(r.result));fechar();render();const nomes={pesos:'pesagens',treinos:'treinos',doses:'doses',menst:'ciclos',livros:'livros',eventos:'compromissos',calorias:'dias de calorias'};aviso('Importado: '+Object.keys(nomes).filter(k=>c[k]).map(k=>c[k]+' '+nomes[k]).join(', ')||'nada novo')}catch(err){aviso('Não consegui ler esse arquivo')}};r.readAsText(f);e.target.value=''};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el.dataset)}});
 let tq=null;
-document.addEventListener('touchstart',e=>{tq=e.target.closest('#cicCal')&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
-document.addEventListener('touchend',e=>{if(!tq)return;const c=e.changedTouches[0],dx=c.clientX-tq[0],dy=c.clientY-tq[1];tq=null;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))A.mes({k:'cic',n:dx>0?'-1':'1'})},{passive:true});
+document.addEventListener('touchstart',e=>{const c=e.target.closest('#cicCal,#planCal');tq=c&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY,c.id==='planCal'?'plan':'cic']:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!tq)return;const c=e.changedTouches[0],dx=c.clientX-tq[0],dy=c.clientY-tq[1],k=tq[2];tq=null;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))A.mes({k,n:dx>0?'-1':'1'})},{passive:true});
 window.addEventListener('pageshow',()=>{render();sincronizar()});
 window.addEventListener('online',sincronizar);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sincronizar()}});
