@@ -57,7 +57,7 @@ input,select{font:inherit;color:inherit}
 .et{font-size:15px;flex:1;min-width:0}
 .et small{display:block;font-size:12px;color:var(--mut)}
 .tag{font-size:11px;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap}
-.t-mj{background:#E3ECEF;color:#5F7F8E}.t-tr{background:#F6E3E5;color:var(--cer)}.t-co{background:#F4E1E2;color:#7A1426}
+.t-mj{background:#E3ECEF;color:#5F7F8E}.t-tr{background:#8E1B2E;color:#fff}.t-co{background:#F4E1E2;color:#7A1426}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:12.5px;padding:5px 10px;border-radius:12px;background:var(--lin);font-weight:600}
 .fab{position:fixed;right:18px;bottom:calc(92px + var(--sab));width:58px;height:58px;border-radius:29px;background:var(--cer);color:#fff;font-size:32px;line-height:58px;text-align:center;box-shadow:0 6px 16px rgba(142,27,46,.35);z-index:5}
@@ -86,7 +86,7 @@ input,select{font:inherit;color:inherit}
 .pc.x{background:transparent;border-color:transparent}.pc.x b{color:#C9C2B6}
 .pc.t{border:2px solid var(--cer)}.pc.t b{color:#fff;background:var(--cer);border-radius:9px;width:20px;text-align:center;margin-left:0}
 .pc em{display:block;font-style:normal;font-size:8.5px;line-height:1.15;font-weight:700;border-radius:4px;padding:2px 3px;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-em.trab{background:#F6E3E5;color:var(--cer)}em.mj{background:#E3ECEF;color:#5F7F8E}em.comp{background:#F4E1E2;color:#7A1426}
+em.trab{background:#8E1B2E;color:#fff;padding-left:1px!important;padding-right:1px!important;text-align:center;font-size:7.6px!important;letter-spacing:-.02em}em.mj{background:#E3ECEF;color:#5F7F8E}em.comp{background:#F4E1E2;color:#7A1426}
 .leg{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:10px}
 .leg span{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .leg u{display:inline-block;width:9px;height:9px;border-radius:5px}
@@ -321,7 +321,7 @@ function telaPlanner(){
 function sheetDia(d){
   const l=eventosDia(d);
   abrir(`<h3>${cap(DL[P(d).getDay()])}, ${dm(d)}</h3>
-  <div class="card">${l.length?l.map(e=>`<div class="li"><div class="et">${esc(e.titulo)}<small>${[e.hora,e.repete?'repete toda semana':''].filter(Boolean).join(' · ')}</small></div>${e.virtual?'<span class="tag t-mj">previsão</span>':`<button class="x" data-act="delEv" data-id="${e.id}" data-d="${d}" aria-label="Apagar">✕</button>`}</div>`).join(''):'<div class="empty">Nada marcado neste dia.</div>'}</div>
+  <div class="card">${l.length?l.map(e=>`<div class="li"><div class="et">${esc(e.titulo)}<small>${[e.hora,e.repete?'repete toda semana':''].filter(Boolean).join(' · ')}</small></div>${e.virtual?'<span class="tag t-mj">previsão</span>':`${e.k==='trab'?'<span class="tag t-tr">Presencial</span>':''}<button class="x" data-act="delEv" data-id="${e.id}" data-d="${d}" aria-label="Apagar">✕</button>`}</div>`).join(''):'<div class="empty">Nada marcado neste dia.</div>'}</div>
   <div class="fl">Novo compromisso neste dia</div>
   <div class="fld"><input class="inp" id="n_t" placeholder="O quê"></div>
   <div class="fg"><input class="inp" type="time" id="n_h"><label class="chk" style="margin:0"><input type="checkbox" id="n_r"> Toda semana</label></div>
