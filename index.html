@@ -29,6 +29,13 @@ input,select{font:inherit;color:inherit}
 .band.ging{background:repeating-linear-gradient(0deg,rgba(142,27,46,.5) 0 13px,transparent 13px 26px),repeating-linear-gradient(90deg,rgba(142,27,46,.5) 0 13px,transparent 13px 26px),#F4E8D6}
 .band.cdots{background:radial-gradient(circle,#8E1B2E 3.6px,transparent 4.2px) 0 0/26px 26px,radial-gradient(circle,#8E1B2E 3.6px,transparent 4.2px) 13px 13px/26px 26px,#F1E2CF}
 .band.cand{background:repeating-linear-gradient(135deg,#8E1B2E 0 14px,#F4E8D6 14px 28px,#C98B8F 28px 31px,#F4E8D6 31px 42px)}
+.band.mala{background:repeating-linear-gradient(0deg,transparent 0 34px,#F4E8D6 34px 40px,#5A0A12 40px 42px,#F4E8D6 42px 48px,transparent 48px 82px),repeating-linear-gradient(90deg,#8E1B2E 0 44px,#7A1024 44px 46px)}
+.mlh{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--cer);margin:18px 4px 8px}
+.vi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-size:15.5px;padding:10px 2px;border-top:1px solid var(--lin);color:inherit;touch-action:manipulation}
+.ch+.vi{border-top:0}
+.vi .bx{flex:none;width:24px;height:24px;border:2px solid #CDBBA8;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
+.vi.ok{color:#A79E93;text-decoration:line-through;text-decoration-color:var(--cer);text-decoration-thickness:2px}
+.vi.ok .bx{background:var(--cer);border-color:var(--cer)}
 .band.pin{background:repeating-linear-gradient(90deg,#E5BFC2 0 24px,#8E1B2E 24px 27px,#E5BFC2 27px 32px,#8E1B2E 32px 35px)}
 .top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin:18px 0 14px}
 .label{display:inline-block;background:var(--creme);border-radius:18px;padding:10px 18px 8px;box-shadow:0 4px 14px rgba(60,10,20,.18)}
@@ -64,8 +71,8 @@ input,select{font:inherit;color:inherit}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(248,239,227,.97);border-top:1px solid #E8DCCB;display:flex;justify-content:space-around;padding:8px 0 calc(8px + var(--sab));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .gi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--lin)}.gi:first-of-type{border-top:0}.gi b{font-size:16px}.sel{appearance:none;-webkit-appearance:none;background:var(--creme) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%238E1B2E' stroke-width='2' fill='none'/></svg>") no-repeat right 12px center}
 .badge{background:#A3213D;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;margin-left:4px}
-.tab{flex:1;text-align:center;font-size:10.5px;color:#9A958C;font-weight:600}
-.tab i{display:block;font-style:normal;font-size:22px;margin-bottom:1px;filter:grayscale(1);opacity:.55}
+.tab{flex:1;min-width:0;text-align:center;font-size:10px;color:#9A958C;font-weight:600}
+.tab i{display:block;font-style:normal;font-size:21px;margin-bottom:1px;filter:grayscale(1);opacity:.55}
 .tab.on{color:var(--cer)}.tab.on i{filter:none;opacity:1}
 .inp{width:100%;background:var(--creme);border:1.5px solid #E8DCCB;border-radius:12px;padding:11px 12px;font-size:16px;outline:none}
 .inp:focus{border-color:var(--cer)}
@@ -163,7 +170,7 @@ svg text{font-family:-apple-system,"Segoe UI",sans-serif}
 'use strict';
 /* ---------- dados ---------- */
 const K='meudia.v1';
-const BASE={nome:'',remedio:'',eventos:[],pesos:[],doses:[],treinos:[],extras:[],livros:[],metas:{},menst:[],calorias:[],casita:'',cats:[],cats26:[],quemOps:[],gastos:[],lojas:{},nomes:[],fila:[]};
+const BASE={nome:'',remedio:'',eventos:[],pesos:[],doses:[],treinos:[],extras:[],livros:[],metas:{},menst:[],calorias:[],casita:'',cats:[],cats26:[],quemOps:[],gastos:[],lojas:{},nomes:[],viagem:{},fila:[]};
 function load(){try{const d=JSON.parse(localStorage.getItem(K)||'{}');return Object.assign(JSON.parse(JSON.stringify(BASE)),d)}catch(e){return JSON.parse(JSON.stringify(BASE))}}
 let S=load();
 function save(){localStorage.setItem(K,JSON.stringify(S))}
@@ -420,6 +427,22 @@ function telaLeitura(){
 }
 
 
+/* ---------- CHECKLIST DE VIAGEM ---------- */
+const MALA=[["Mala de mão", "Na mão", ["Porta-documentos", "Porta-passaporte", "Celular", "Chip internacional", "Lentes de contato", "Óculos de grau", "Óculos de sol", "Snacks / barra de cereais", "Tampões de ouvido", "Máscara de dormir", "Almofada de pescoço", "Balança para mala"]], ["Mala de mão", "Documentos", ["Passaporte válido e visto", "Documento (RG / RNE)", "Carteira de motorista", "Autorização para menores", "Certificado de vacinação", "Passagem aérea", "Reserva do hotel", "Ingressos", "Seguro viagem", "Aluguel de carro", "Dinheiro / moeda local", "Cartão de crédito", "Travel cards", "Cartões de fidelidade", "Cartão do seguro saúde", "Carteira de estudante internacional"]], ["Mala de mão", "Eletrônicos", ["Adaptador universal", "Bateria auxiliar", "Pilhas", "Câmera", "Cartão de memória", "Carregador de celular", "Fone de ouvido", "Tablet", "GPS", "Lanterna", "Notebook", "Pen drive"]], ["Mala para despachar", "Na sua bagagem", ["Identificador de malas", "Cadeado", "Organizador de mala", "Frasqueira", "Necessaire", "Calças", "Camisetas", "Casacos", "Calçados", "Vestidos", "Saias", "Roupas íntimas", "Pijama", "Meias", "Roupa de banho", "Sacos plásticos (roupa suja)", "Capa para notebook", "Guarda-chuva", "Capa de chuva", "Boné", "Chapéu", "Gorro", "Luvas", "Bolsa e cinto"]], ["Mala para despachar", "Maquiagem", ["Base", "Pó", "Corretivo", "Gloss", "Curvex", "Lápis", "Rímel", "Escova de cabelo", "Removedor de maquiagem", "Lenço removedor"]], ["Mala para despachar", "Medicamentos", ["Remédios de uso contínuo", "Dor de cabeça", "Enjoo", "Gripes e resfriados", "Azia", "Alergias", "Curativos", "Dores musculares", "Pastilha para garganta", "Antigases", "Anticoncepcional"]], ["Mala para despachar", "Higiene", ["Absorventes", "Lenço umedecido", "Escova de dente", "Pasta de dente", "Fio dental", "Enxaguante bucal", "Escova / pente", "Protetor solar", "Shampoo", "Condicionador", "Creme hidratante", "Hidratante labial", "Curativos", "Repelente", "Lixa de unha", "Alicate de unha", "Pinça", "Depilador"]], ["Mala para despachar", "Para homens", ["Creme de barbear", "Barbeador", "Loção pós-barba", "Gel para cabelo", "Óleo para barba"]]];
+const idMala=(g,i)=>limpa(g).replace(/ /g,'-')+'.'+limpa(i).replace(/ /g,'-');
+function telaViagem(){
+  const ok=S.viagem||{};let tot=0,fe=0,h='',mala='';
+  MALA.forEach(([m,g,l])=>{if(m!==mala){h+=`<div class="mlh">${m==='Mala de mão'?'👜':'🧳'} ${m}</div>`;mala=m}
+    const n=l.filter(i=>ok[idMala(g,i)]).length;tot+=l.length;fe+=n;
+    h+=`<div class="card"><div class="ch">${g}<span class="lk">${n} de ${l.length}</span></div>${l.map(i=>{const k=idMala(g,i);return `<button class="vi ${ok[k]?'ok':''}" data-act="viaCk" data-k="${k}"><span class="bx">${ok[k]?'✓&#xFE0E;':''}</span>${esc(i)}</button>`}).join('')}</div>`});
+  const pc=tot?Math.round(fe/tot*100):0;
+  return topo('mala','Toque para riscar','Checklist de viagem')+`<div class="wrap">
+  <div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${fe} de ${tot} itens</b><span class="mut">${pc}%</span></div><div class="bar"><span style="width:${pc}%"></span></div>
+  ${fe?`<button class="btn full gh" style="margin-top:12px" data-act="viaLimpa">Começar nova viagem (desmarcar tudo)</button>`:''}</div>
+  ${h}
+  <p class="mut" style="text-align:center;margin:8px 6px">Na mala de mão: nada cortante nem inflamável. Em voo internacional, líquidos só em frascos de até 100 ml. Na dúvida, confira com a companhia aérea.</p></div>`;
+}
+
 /* ---------- GASTOS / PLANILHA ---------- */
 const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const curta=c=>String(c).replace(/\s*\(.*\)\s*/,'').trim();
@@ -549,9 +572,9 @@ function formGasto(x){
 /* ---------- navegação e render ---------- */
 const rem=()=>S.remedio||'Remédio semanal';
 const pers=(h,txt)=>String(h).split('%REM%').join(txt?rem():esc(rem()));
-const TABS=[['inicio','🏠','Início'],['planner','📅','Planner'],['treino','💪','Treino'],['saude','⚖️','Saúde'],['leitura','📚','Leitura'],['gastos','🧾','Gastos']];
+const TABS=[['inicio','🏠','Início'],['planner','📅','Planner'],['treino','💪','Treino'],['saude','⚖️','Saúde'],['leitura','📚','Leitura'],['viagem','🧳','Viagem'],['gastos','🧾','Gastos']];
 function render(){
-  const f={inicio:telaInicio,planner:telaPlanner,treino:telaTreino,saude:telaSaude,leitura:telaLeitura,gastos:telaGastos}[U.tab];
+  const f={inicio:telaInicio,planner:telaPlanner,treino:telaTreino,saude:telaSaude,leitura:telaLeitura,viagem:telaViagem,gastos:telaGastos}[U.tab];
   document.getElementById('app').innerHTML=pers(f());
   document.getElementById('tabs').innerHTML=TABS.map(([k,i,l])=>`<button class="tab ${U.tab===k?'on':''}" data-act="tab" data-tab="${k}"><i>${i}</i>${l}</button>`).join('');
   const fs=document.getElementById('fsay');if(fs)fs.onsubmit=e=>{e.preventDefault();const v=document.getElementById('say').value.trim();if(!v)return;U.rasc=entender(v);render()};
@@ -632,6 +655,10 @@ const A={
   metaSalvar:()=>{const n=parseInt(val('mt'));if(n>0){S.metas[hoje().slice(0,4)]=n;save()}fechar();render()},
   livrosAntigos:()=>{const y=hoje().slice(0,4);const l=S.livros.filter(b=>b.fim&&b.fim.slice(0,4)!==y).sort((a,b)=>b.fim.localeCompare(a.fim));let h='',ay='';l.forEach(b=>{const yy=b.fim.slice(0,4);if(yy!==ay){h+=`${ay?'</div>':''}<div class="fl" style="margin-top:8px">${yy} · ${l.filter(x=>x.fim.slice(0,4)===yy).length} livros</div><div class="card">`;ay=yy}h+=`<div class="li"><span>${esc(b.titulo)}</span><span class="mut">${b.nota?'★'.repeat(b.nota):''}</span></div>`});abrir('<h3>Anos anteriores</h3>'+h+'</div>')},
 
+  /* checklist de viagem */
+  viaCk:d=>{S.viagem=S.viagem||{};if(S.viagem[d.k])delete S.viagem[d.k];else S.viagem[d.k]=1;save();render()},
+  viaLimpa:()=>abrir(`<h3>Começar nova viagem?</h3><p class="mut" style="margin-bottom:12px">Todos os itens voltam a ficar sem risco.</p><div class="row"><button class="btn" data-act="viaLimpaSim">Desmarcar tudo</button><button class="btn gh" data-act="fechar">Cancelar</button></div>`),
+  viaLimpaSim:()=>{const o=S.viagem;S.viagem={};save();fechar();render();aviso('Checklist zerado',()=>{S.viagem=o})},
   /* gastos */
   maisGasto:()=>{fechar();irPara('gastos');if(S.casita)abrir(formGasto(null))},
   novoGasto:()=>abrir(formGasto(null)),
