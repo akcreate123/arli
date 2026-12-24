@@ -474,7 +474,7 @@ function telaGastos(){
   ${U.pendErro?`<div class="inst">${esc(U.pendErro)}</div>`:''}
   ${S.fila.length?`<div class="inst">⏳ ${S.fila.length} gasto${S.fila.length>1?'s':''} esperando internet para ir à planilha.</div>`:''}
   <div class="card"><div class="ch">Para classificar ${pend.length?`<span class="badge">${pend.length}</span>`:''}<button class="lk" data-act="atualizarPend">atualizar ↻</button></div>
-  ${U.pend===null?'<div class="empty">Buscando…</div>':pend.length?pend.map((x,i)=>`<div class="gi" data-act="classificar" data-i="${i}"><div><b>${brl(x.valor)}</b><div class="mut">${esc(x.loja||'Sem nome')} · ${x.quando?fdia(x.quando.slice(0,10))+' '+x.quando.slice(11,16):''}</div></div><span class="btn" style="padding:7px 12px;font-size:14px">Classificar</span></div>`).join(''):'<div class="empty">Nenhum pagamento da Wallet esperando. 🍒</div>'}</div>
+  ${U.pend===null?'<div class="empty">Buscando…</div>':pend.length?pend.map((x,i)=>`<div class="gi" data-act="classificar" data-i="${i}"><div><b>${brl(x.valor)}</b><div class="mut">${esc(x.loja||'Sem nome')}${x.quem?' · '+esc(x.quem):''} · ${x.quando?fdia(x.quando.slice(0,10))+' '+x.quando.slice(11,16):''}</div></div><span class="btn" style="padding:7px 12px;font-size:14px">Classificar</span></div>`).join(''):'<div class="empty">Nenhum pagamento esperando. 🍒</div>'}</div>
   <button class="btn full" data-act="novoGasto" style="margin-bottom:12px">+ Novo gasto</button>
   <div class="card"><div class="ch">Últimos lançados</div>${ult.length?ult.map(g=>`<div class="gi"><div><b>${brl(g.valor)}</b> <span style="font-size:14.5px">${esc(g.descricao)}</span><div class="mut">${dm(g.data)} · ${esc(g.catNome)} · ${esc(g.quem)}</div></div><span class="mut" style="text-align:right;font-size:11.5px">${esc(g.status)}</span></div>`).join(''):'<div class="empty">Nada lançado pelo app ainda.</div>'}</div>
   <p class="mut" style="text-align:center;margin:8px">O app só acrescenta gastos na planilha (em dezembro de 2026, na aba App). Ele não lê saldos nem outras abas.</p></div>`;
@@ -556,11 +556,11 @@ window.trocaCats=dt=>{const el=document.getElementById('g_c');if(!el)return;cons
 function formGasto(x){
   const sug=x&&x.loja?S.lojas[chaveLoja(x.loja)]:null;
   const nome=sug?sug.nome:(x&&x.loja?cap(x.loja.toLowerCase()):'');
-  const catSel=sug?sug.cat:'';const quem=sug?sug.quem:(S.ultQuem||S.quemOps.find(q=>S.nome&&q.toLowerCase().startsWith(S.nome.toLowerCase())&&/cart/i.test(q))||S.quemOps[0]||'');
+  const catSel=sug?sug.cat:'';const quem=x&&x.quem?x.quem:sug?sug.quem:(S.ultQuem||S.quemOps.find(q=>S.nome&&q.toLowerCase().startsWith(S.nome.toLowerCase())&&/cart/i.test(q))||S.quemOps[0]||'');
   if(!S.cats.length)return `<h3>Novo gasto</h3><div class="inst">Ainda não consegui buscar as categorias da planilha. Verifique a internet e toque em “atualizar”.</div>`;
   const dt0=x&&x.data?x.data:hoje(),lst=catsDe(dt0);const ja=catSel?naLista([catSel],lst,'',quem):null,c0=ja||sugerirCat(nome,lst,quem);const opts=opcoesCat(lst,c0?chaveCat(c0):'');const dica=c0?'✨ Sugerida: '+esc(nomeCat(c0))+'. Toque para mudar.':'';
   return `<h3>${x&&x.id?'Classificar pagamento':'Novo gasto'}</h3>
-  ${x&&x.loja?`<p class="mut" style="margin:-6px 0 10px">Na Wallet: ${esc(x.loja)}${x.cartao?' · '+esc(x.cartao):''}</p>`:''}
+  ${x&&x.loja?`<p class="mut" style="margin:-6px 0 10px">Veio de: ${esc(x.loja)}${x.cartao?' · '+esc(x.cartao):''}</p>`:''}
   <div class="fg"><div><div class="fl">Valor</div><input class="inp" id="g_v" inputmode="decimal" value="${x&&x.valor?String(x.valor).replace('.',','):''}" style="font-weight:700"></div><div><div class="fl">Data</div><input class="inp" type="date" id="g_d" value="${dt0}" onchange="trocaCats(this.value)"></div></div>
   <div class="fld"><div class="fl">Nome</div><input class="inp" id="g_n" value="${esc(nome)}" placeholder="Ex.: Padaria do bairro" oninput="sugCat()" autocomplete="off"></div>
   <div class="fld"><div class="fl">Categoria</div><select class="inp sel" id="g_c" onchange="catMao(this)">${opts}</select><div class="mut" id="g_s" style="margin-top:5px;color:var(--cer);font-weight:700">${dica}</div></div>
